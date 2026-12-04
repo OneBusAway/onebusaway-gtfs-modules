@@ -18,7 +18,7 @@
     <dependency>
       <groupId>io.github.classgraph</groupId>
       <artifactId>classgraph</artifactId>
-      <version>4.8.200</version>
+      <version>6.0.3</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

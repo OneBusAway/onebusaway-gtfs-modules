@@ -303,7 +303,9 @@ You can remove a specific entity from a feed.
 ```
 
 Note that removing an entity has a cascading effect.  If you remove a trip, all the stop times that depend on that
-trip will also be removed.  If you remove a route, all the trips and stop times for that route will be removed.
+trip will also be removed.  If you remove a route, its trips, stop times, and route-specific fare rules will be removed.
+Removing an agency also removes its routes and any fares that explicitly name the agency in
+`fare_attributes.txt`, along with their fare rules.
 
 #### Retain Up From Polygon
 

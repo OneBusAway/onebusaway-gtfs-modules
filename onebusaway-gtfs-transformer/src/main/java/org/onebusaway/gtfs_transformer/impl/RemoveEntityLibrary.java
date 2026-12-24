@@ -13,8 +13,10 @@
  */
 package org.onebusaway.gtfs_transformer.impl;
 
+import java.util.stream.Collectors;
 import org.onebusaway.gtfs.model.Agency;
 import org.onebusaway.gtfs.model.AgencyAndId;
+import org.onebusaway.gtfs.model.FareRule;
 import org.onebusaway.gtfs.model.FeedInfo;
 import org.onebusaway.gtfs.model.Frequency;
 import org.onebusaway.gtfs.model.Route;
@@ -30,11 +32,25 @@ public class RemoveEntityLibrary {
 
   public void removeAgency(GtfsMutableRelationalDao dao, Agency agency) {
     for (Route route : dao.getRoutesForAgency(agency)) removeRoute(dao, route);
+
+    // A fare can belong to the agency even when its rules only specify zones.
+    var fares =
+        dao.getAllFareAttributes().stream()
+            .filter(fare -> agency.getId().equals(fare.getAgencyId()))
+            .collect(Collectors.toSet());
+    if (!fares.isEmpty()) {
+      dao.getAllFareRules().stream()
+          .filter(rule -> fares.contains(rule.getFare()))
+          .toList()
+          .forEach(dao::removeEntity);
+      fares.forEach(dao::removeEntity);
+    }
     dao.removeEntity(agency);
   }
 
   public void removeRoute(GtfsMutableRelationalDao dao, Route route) {
     for (Trip trip : dao.getTripsForRoute(route)) removeTrip(dao, trip);
+    for (FareRule rule : dao.getFareRulesForRoute(route)) dao.removeEntity(rule);
     dao.removeEntity(route);
   }
 

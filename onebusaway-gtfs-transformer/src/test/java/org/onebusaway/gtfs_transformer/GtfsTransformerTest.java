@@ -67,6 +67,61 @@ public class GtfsTransformerTest {
   }
 
   @Test
+  public void testRemoveAgencyRemovesItsFaresAndRouteRules() throws Exception {
+    _gtfs.putAgencies(2);
+    _gtfs.putRoutes(3, "agency_id=a0,a1,a1");
+    _gtfs.putStops(2, "zone_id=z$0");
+    _gtfs.putLines(
+        "fare_attributes.txt",
+        "fare_id,agency_id,price,currency_type,payment_method,transfers",
+        "f0,a0,1,USD,0,0",
+        "f1,a1,2,USD,0,0",
+        "f2,,3,USD,0,0");
+    _gtfs.putLines(
+        "fare_rules.txt",
+        "fare_id,route_id,origin_id",
+        "f0,r0,",
+        "f0,,z0",
+        "f1,r1,",
+        "f1,r2,",
+        "f1,,z1",
+        "f2,r1,",
+        "f2,r2,");
+
+    GtfsRelationalDao dao =
+        transform("{'op':'remove', 'match':{'file':'agency.txt', 'agency_id':'a1'}}");
+
+    assertNull(dao.getAgencyForId("a1"));
+    assertEquals(2, dao.getAllFareRules().size());
+    assertEquals(
+        1, dao.getFareRulesForRoute(dao.getRouteForId(new AgencyAndId("a0", "r0"))).size());
+    assertEquals(1, dao.getFareRulesForZoneId("z0").size());
+    assertEquals(1, dao.getAllFareAttributes().size());
+    assertEquals("f0", dao.getAllFareAttributes().iterator().next().getId().getId());
+  }
+
+  @Test
+  public void testRemoveRouteOnlyRemovesFaresThatLoseTheirLastRule() throws Exception {
+    _gtfs.putLines(
+        "fare_attributes.txt",
+        "fare_id,price,currency_type,payment_method,transfers",
+        "shared,1,USD,0,0",
+        "exclusive,2,USD,0,0",
+        "unrestricted,3,USD,0,0");
+    _gtfs.putLines("fare_rules.txt", "fare_id,route_id", "shared,r0", "shared,r1", "exclusive,r0");
+
+    GtfsRelationalDao dao =
+        transform("{'op':'remove', 'match':{'file':'routes.txt', 'route_id':'r0'}}");
+
+    assertEquals(1, dao.getAllFareRules().size());
+    var rule = dao.getAllFareRules().iterator().next();
+    assertEquals("r1", rule.getRoute().getId().getId());
+    assertEquals(dao.getFareAttributeForId(new AgencyAndId("a0", "shared")), rule.getFare());
+    assertNull(dao.getFareAttributeForId(new AgencyAndId("a0", "exclusive")));
+    assertNotNull(dao.getFareAttributeForId(new AgencyAndId("a0", "unrestricted")));
+  }
+
+  @Test
   public void testUpdateTrips() throws Exception {
     GtfsRelationalDao dao =
         transform(

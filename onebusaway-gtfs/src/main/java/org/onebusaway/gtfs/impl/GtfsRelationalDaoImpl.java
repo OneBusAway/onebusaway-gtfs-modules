@@ -14,6 +14,7 @@
  */
 package org.onebusaway.gtfs.impl;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -86,10 +87,41 @@ public class GtfsRelationalDaoImpl extends GtfsDaoImpl implements GtfsMutableRel
     _frequenciesByTrip = clearMap(_frequenciesByTrip);
     _calendarDatesByServiceId = clearMap(_calendarDatesByServiceId);
     _calendarsByServiceId = clearMap(_calendarsByServiceId);
-    _fareRulesByFareAttribute = clearMap(_fareRulesByFareAttribute);
-    _fareRulesByRoute = clearMap(_fareRulesByRoute);
-    _fareRulesByZoneId = clearMap(_fareRulesByZoneId);
+    clearFareRuleCaches();
     _ridershipByTrip = clearMap(_ridershipByTrip);
+  }
+
+  private void clearFareRuleCaches() {
+    _fareRulesByFareAttribute = null;
+    _fareRulesByRoute = null;
+    _fareRulesByZoneId = null;
+  }
+
+  @Override
+  public void saveEntity(Object entity) {
+    super.saveEntity(entity);
+    if (entity instanceof FareRule) clearFareRuleCaches();
+  }
+
+  @Override
+  public <K extends Serializable, T extends IdentityBean<K>> void removeEntity(T entity) {
+    if (entity instanceof FareRule rule) {
+      // Use the stored rule since removal only requires the caller to supply its id.
+      var stored = getFareRuleForId(rule.getId());
+      if (stored != null) {
+        // Keep the route and fare indexes usable across a batch of route removals.
+        removeFromIndex(_fareRulesByRoute, stored.getRoute(), stored);
+        removeFromIndex(_fareRulesByFareAttribute, stored.getFare(), stored);
+        _fareRulesByZoneId = null;
+      }
+    }
+    super.removeEntity(entity);
+  }
+
+  private static <K> void removeFromIndex(Map<K, List<FareRule>> index, K key, FareRule rule) {
+    if (index == null) return;
+    var rules = index.get(key);
+    if (rules != null) rules.remove(rule);
   }
 
   @Override

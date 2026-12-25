@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test;
 import org.onebusaway.gtfs.GtfsTestData;
 import org.onebusaway.gtfs.model.Agency;
 import org.onebusaway.gtfs.model.AgencyAndId;
+import org.onebusaway.gtfs.model.FareAttribute;
+import org.onebusaway.gtfs.model.FareRule;
 import org.onebusaway.gtfs.model.Frequency;
 import org.onebusaway.gtfs.model.Route;
 import org.onebusaway.gtfs.model.ServiceCalendar;
@@ -34,6 +36,34 @@ import org.onebusaway.gtfs.model.Trip;
 import org.onebusaway.gtfs.model.calendar.ServiceDate;
 
 public class GtfsRelationalDaoImplTest {
+
+  @Test
+  public void testFareRuleLookupsAfterRemovalAndAddition() {
+    var dao = new GtfsRelationalDaoImpl();
+    var route = new Route();
+    route.setId(new AgencyAndId("a", "r"));
+    var fare = new FareAttribute();
+    fare.setId(new AgencyAndId("a", "f"));
+    var rule = new FareRule();
+    rule.setFare(fare);
+    rule.setRoute(route);
+    rule.setOriginId("z");
+    dao.saveEntity(rule);
+
+    assertEquals(List.of(rule), dao.getFareRulesForRoute(route));
+    assertEquals(List.of(rule), dao.getFareRulesForFareAttribute(fare));
+    assertEquals(List.of(rule), dao.getFareRulesForZoneId("z"));
+
+    dao.removeEntity(rule);
+    assertTrue(dao.getFareRulesForRoute(route).isEmpty());
+    assertTrue(dao.getFareRulesForFareAttribute(fare).isEmpty());
+    assertTrue(dao.getFareRulesForZoneId("z").isEmpty());
+
+    dao.saveEntity(rule);
+    assertEquals(List.of(rule), dao.getFareRulesForRoute(route));
+    assertEquals(List.of(rule), dao.getFareRulesForFareAttribute(fare));
+    assertEquals(List.of(rule), dao.getFareRulesForZoneId("z"));
+  }
 
   @Test
   public void testBart() throws IOException {

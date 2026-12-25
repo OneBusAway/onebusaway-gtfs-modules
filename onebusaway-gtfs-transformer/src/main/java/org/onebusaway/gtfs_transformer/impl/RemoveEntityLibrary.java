@@ -13,9 +13,12 @@
  */
 package org.onebusaway.gtfs_transformer.impl;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.stream.Collectors;
 import org.onebusaway.gtfs.model.Agency;
 import org.onebusaway.gtfs.model.AgencyAndId;
+import org.onebusaway.gtfs.model.FareAttribute;
 import org.onebusaway.gtfs.model.FareRule;
 import org.onebusaway.gtfs.model.FeedInfo;
 import org.onebusaway.gtfs.model.Frequency;
@@ -50,7 +53,15 @@ public class RemoveEntityLibrary {
 
   public void removeRoute(GtfsMutableRelationalDao dao, Route route) {
     for (Trip trip : dao.getTripsForRoute(route)) removeTrip(dao, trip);
-    for (FareRule rule : dao.getFareRulesForRoute(route)) dao.removeEntity(rule);
+    var affectedFares = new HashSet<FareAttribute>();
+    for (FareRule rule : List.copyOf(dao.getFareRulesForRoute(route))) {
+      affectedFares.add(rule.getFare());
+      dao.removeEntity(rule);
+    }
+    // Keeping a fare after removing its last rule would make it unrestricted.
+    for (FareAttribute fare : affectedFares) {
+      if (dao.getFareRulesForFareAttribute(fare).isEmpty()) dao.removeEntity(fare);
+    }
     dao.removeEntity(route);
   }
 

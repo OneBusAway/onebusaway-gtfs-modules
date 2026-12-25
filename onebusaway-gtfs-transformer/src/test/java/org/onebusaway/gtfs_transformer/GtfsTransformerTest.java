@@ -75,7 +75,8 @@ public class GtfsTransformerTest {
         "fare_attributes.txt",
         "fare_id,agency_id,price,currency_type,payment_method,transfers",
         "f0,a0,1,USD,0,0",
-        "f1,a1,2,USD,0,0");
+        "f1,a1,2,USD,0,0",
+        "f2,,3,USD,0,0");
     _gtfs.putLines(
         "fare_rules.txt",
         "fare_id,route_id,origin_id",
@@ -83,7 +84,9 @@ public class GtfsTransformerTest {
         "f0,,z0",
         "f1,r1,",
         "f1,r2,",
-        "f1,,z1");
+        "f1,,z1",
+        "f2,r1,",
+        "f2,r2,");
 
     GtfsRelationalDao dao =
         transform("{'op':'remove', 'match':{'file':'agency.txt', 'agency_id':'a1'}}");
@@ -98,12 +101,14 @@ public class GtfsTransformerTest {
   }
 
   @Test
-  public void testRemoveRouteKeepsSharedFare() throws Exception {
+  public void testRemoveRouteOnlyRemovesFaresThatLoseTheirLastRule() throws Exception {
     _gtfs.putLines(
         "fare_attributes.txt",
         "fare_id,price,currency_type,payment_method,transfers",
-        "f0,1,USD,0,0");
-    _gtfs.putLines("fare_rules.txt", "fare_id,route_id", "f0,r0", "f0,r1");
+        "shared,1,USD,0,0",
+        "exclusive,2,USD,0,0",
+        "unrestricted,3,USD,0,0");
+    _gtfs.putLines("fare_rules.txt", "fare_id,route_id", "shared,r0", "shared,r1", "exclusive,r0");
 
     GtfsRelationalDao dao =
         transform("{'op':'remove', 'match':{'file':'routes.txt', 'route_id':'r0'}}");
@@ -111,7 +116,9 @@ public class GtfsTransformerTest {
     assertEquals(1, dao.getAllFareRules().size());
     var rule = dao.getAllFareRules().iterator().next();
     assertEquals("r1", rule.getRoute().getId().getId());
-    assertEquals(dao.getFareAttributeForId(new AgencyAndId("a0", "f0")), rule.getFare());
+    assertEquals(dao.getFareAttributeForId(new AgencyAndId("a0", "shared")), rule.getFare());
+    assertNull(dao.getFareAttributeForId(new AgencyAndId("a0", "exclusive")));
+    assertNotNull(dao.getFareAttributeForId(new AgencyAndId("a0", "unrestricted")));
   }
 
   @Test

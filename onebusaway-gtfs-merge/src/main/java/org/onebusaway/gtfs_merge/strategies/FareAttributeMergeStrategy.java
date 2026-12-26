@@ -17,6 +17,7 @@ import org.onebusaway.gtfs.model.FareAttribute;
 import org.onebusaway.gtfs.model.FareRule;
 import org.onebusaway.gtfs.services.GtfsRelationalDao;
 import org.onebusaway.gtfs_merge.GtfsMergeContext;
+import org.onebusaway.gtfs_merge.strategies.scoring.FareAttributeDuplicateScoringStrategy;
 
 /**
  * Entity merge strategy for handling {@link FareAttribute} entities.
@@ -28,6 +29,7 @@ public class FareAttributeMergeStrategy
 
   public FareAttributeMergeStrategy() {
     super(FareAttribute.class);
+    _duplicateScoringStrategy.addStrategy(new FareAttributeDuplicateScoringStrategy());
   }
 
   @Override

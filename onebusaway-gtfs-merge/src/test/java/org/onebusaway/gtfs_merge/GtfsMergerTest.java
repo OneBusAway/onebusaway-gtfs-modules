@@ -723,6 +723,73 @@ public class GtfsMergerTest {
     }
   }
 
+  @Test
+  public void testFaresOfDifferentAgenciesAreKept() throws IOException {
+    putFares(_oldGtfs, "rail", Map.of("link", 3.00f, "sounder", 5.75f));
+    putFares(_newGtfs, "ferry", Map.of("passenger", 16.50f, "island", 3.00f));
+
+    GtfsRelationalDao dao = merge();
+    assertEquals(4, dao.getAllFareAttributes().size());
+    assertEquals(
+        Map.of("link", 3.00f, "sounder", 5.75f, "passenger", 16.50f, "island", 3.00f),
+        getPriceByZone(dao));
+  }
+
+  @Test
+  public void testSameFaresWithNewIdsAreMerged() throws IOException {
+    putFares(_oldGtfs, "rail", Map.of("link", 3.00f, "sounder", 5.75f));
+    putFares(_newGtfs, "rail", Map.of("link-2026", 3.00f, "sounder-2026", 5.75f));
+
+    GtfsRelationalDao dao = merge();
+    assertEquals(2, dao.getAllFareAttributes().size());
+    assertEquals(
+        Map.of("link", 3.00f, "sounder", 5.75f, "link-2026", 3.00f, "sounder-2026", 5.75f),
+        getPriceByZone(dao));
+  }
+
+  @Test
+  public void testNewPriceOfSameFareIsUsed() throws IOException {
+    putFares(_oldGtfs, "rail", Map.of("link", 3.00f, "sounder", 5.75f));
+    putFares(_newGtfs, "rail", Map.of("link", 3.25f, "sounder", 6.00f));
+
+    GtfsRelationalDao dao = merge();
+    assertEquals(2, dao.getAllFareAttributes().size());
+    assertEquals(Map.of("link", 3.25f, "sounder", 6.00f), getPriceByZone(dao));
+  }
+
+  /** Adds fares that each apply in the zone with the same name. */
+  private void putFares(MockGtfs gtfs, String agencyId, Map<String, Float> priceByFareId) {
+    gtfs.putLines(
+        "agency.txt",
+        "agency_id,agency_name,agency_url,agency_timezone",
+        "%1$s,%1$s,http://%1$s.gov/,America/Los_Angeles".formatted(agencyId));
+    gtfs.putRoutes(1);
+    gtfs.putStops(2);
+    gtfs.putCalendars(1);
+    gtfs.putTrips(1, "r0", "sid0");
+    gtfs.putStopTimes("t0", "s0,s1");
+    List<String> fares = new ArrayList<>();
+    List<String> rules = new ArrayList<>();
+    priceByFareId.forEach(
+        (id, price) -> {
+          fares.add(id + "," + price + ",USD,1,");
+          rules.add(id + "," + id);
+        });
+    gtfs.putLines(
+        "fare_attributes.txt",
+        "fare_id,price,currency_type,payment_method,transfers",
+        String.join("\n", fares));
+    gtfs.putLines("fare_rules.txt", "fare_id,origin_id", String.join("\n", rules));
+  }
+
+  private Map<String, Float> getPriceByZone(GtfsRelationalDao dao) {
+    Map<String, Float> prices = new HashMap<>();
+    for (FareRule rule : dao.getAllFareRules()) {
+      prices.put(rule.getOriginId(), rule.getFare().getPrice());
+    }
+    return prices;
+  }
+
   private String getCalendarMask(ServiceCalendar calendar) {
     return ""
         + calendar.getMonday()

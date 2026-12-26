@@ -46,7 +46,7 @@ public class GtfsMergerMain implements Callable<Integer> {
   @Option(
       names = {"--file"},
       description = "GTFS file name to configure")
-  List<String> fileOptions;
+  List<String> fileOptions = List.of();
 
   @Option(
       names = {"--duplicateDetection"},

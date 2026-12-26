@@ -92,6 +92,13 @@ public class GtfsMergerMainTest {
   }
 
   @Test
+  public void testMergeWithoutFileOption() throws IOException {
+    assertEquals(0, run());
+
+    assertEquals(Set.of("100", "200", "300", "a-100"), stopIds(readMerged()));
+  }
+
+  @Test
   public void testAgencyDuplicateRenaming() throws IOException {
     int exitCode =
         run("--file=stops.txt", "--duplicateDetection=none", "--duplicateRenaming=agency");

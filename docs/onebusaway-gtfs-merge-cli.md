@@ -100,7 +100,7 @@ You can ask the tool to report or reject duplicates it drops:
 
 **Important:** these two flags are applied *inside* the per-`--file` configuration loop, so they only
 take effect for files you have also named with `--file`. Passing at least one `--file` is required for
-them to do anything (and, in the current code, for the merge to run without error).
+them to do anything.
 
 ### Other options
 

@@ -182,6 +182,28 @@ public class TransformFactoryTest {
   }
 
   @Test
+  public void testUpdateRouteId() throws IOException, TransformSpecificationException {
+    _factory.addModificationsFromString(
+        "{'op':'update', "
+            + "'match':{'file':'routes.txt'}, "
+            + "'update':{'route_id':'s/r/route/'}}");
+
+    GtfsTransformStrategy transform = _transformer.getLastTransform();
+    TransformContext context = new TransformContext();
+    context.setDefaultAgencyId("a0");
+    GtfsMutableRelationalDao dao = new GtfsRelationalDaoImpl();
+
+    Route route = new Route();
+    route.setId(new AgencyAndId("a0", "r0"));
+    dao.saveEntity(route);
+
+    transform.run(context, dao);
+
+    assertEquals("route0", route.getId().getId());
+    assertEquals("a0", route.getId().getAgencyId());
+  }
+
+  @Test
   public void testReplaceValueInUpdateRegex() throws IOException, TransformSpecificationException {
     _factory.addModificationsFromString(
         "{'op':'update', "

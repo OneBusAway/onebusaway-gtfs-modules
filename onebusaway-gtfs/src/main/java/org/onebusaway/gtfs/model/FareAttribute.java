@@ -48,10 +48,10 @@ public final class FareAttribute extends IdentityBean<AgencyAndId> {
 
   /** The following are extensions to the GTFS spec to support Seattle fare types. */
   @CsvField(optional = true)
-  private float youthPrice;
+  private float youthPrice = MISSING_VALUE;
 
   @CsvField(optional = true)
-  private float seniorPrice;
+  private float seniorPrice = MISSING_VALUE;
 
   /** This is a proposed extension to the GTFS spec */
   @CsvField(optional = true)
@@ -164,6 +164,10 @@ public final class FareAttribute extends IdentityBean<AgencyAndId> {
     return "<FareAttribute " + getId() + ">";
   }
 
+  public boolean isYouthPriceSet() {
+    return youthPrice != MISSING_VALUE;
+  }
+
   public float getYouthPrice() {
     return youthPrice;
   }
@@ -172,12 +176,24 @@ public final class FareAttribute extends IdentityBean<AgencyAndId> {
     this.youthPrice = youthPrice;
   }
 
+  public void clearYouthPrice() {
+    this.youthPrice = MISSING_VALUE;
+  }
+
+  public boolean isSeniorPriceSet() {
+    return seniorPrice != MISSING_VALUE;
+  }
+
   public float getSeniorPrice() {
     return seniorPrice;
   }
 
   public void setSeniorPrice(float seniorPrice) {
     this.seniorPrice = seniorPrice;
+  }
+
+  public void clearSeniorPrice() {
+    this.seniorPrice = MISSING_VALUE;
   }
 
   public String getAgencyId() {

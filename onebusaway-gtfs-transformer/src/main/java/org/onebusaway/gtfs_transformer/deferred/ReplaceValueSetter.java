@@ -37,7 +37,11 @@ public class ReplaceValueSetter implements ValueSetter {
     String updatedValue = stringValue.replaceAll(matchRegex, replacementValue);
     if (!stringValue.equals(updatedValue)) {
       if (bean.getPropertyType(propertyName) == AgencyAndId.class) {
-        AgencyAndId aid = (AgencyAndId) bean.getPropertyValue(propertyName);
+        AgencyAndId aid = (AgencyAndId) value;
+        String prefix = aid.getAgencyId() + AgencyAndId.ID_SEPARATOR;
+        if (updatedValue.startsWith(prefix)) {
+          updatedValue = updatedValue.substring(prefix.length());
+        }
         aid.setId(updatedValue);
         bean.setPropertyValue(propertyName, aid);
       } else {
